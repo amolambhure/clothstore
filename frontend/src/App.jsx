@@ -12,7 +12,10 @@ async function api(path, options = {}) {
     headers,
   })
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(data.detail || 'Request failed')
+  if (!response.ok) {
+    if (response.status === 405) throw new Error('Backend API is not connected. Please deploy the FastAPI server.')
+    throw new Error(data.detail || `Request failed (${response.status})`)
+  }
   return data
 }
 

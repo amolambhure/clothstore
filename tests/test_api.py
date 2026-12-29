@@ -134,3 +134,25 @@ def test_customer_and_supplier_detail_reports():
     assert supplier_detail.status_code == 200
     assert supplier_detail.json()["supplier"]["name"] == "Report Supplier"
     assert "purchase_orders" in supplier_detail.json()
+
+
+def test_staff_login_role_permissions():
+    db = TestingSessionLocal()
+    try:
+        staff = db.query(models.User).filter(models.User.email == "staff@test.local").first()
+        if not staff:
+            db.add(models.User(name="Test Staff", email="staff@test.local",
+                               password_hash=hashlib.sha256("staff123".encode()).hexdigest(),
+                               role="staff", is_active=True))
+            db.commit()
+    finally:
+        db.close()
+
+    login = client.post("/api/v1/auth/login", json={"email": "staff@test.local", "password": "staff123"})
+    assert login.status_code == 200
+    assert login.json()["user"]["role"] == "staff"
+
+    staff_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert client.get("/api/v1/reports/accounts", headers=staff_headers).status_code == 403
+    assert client.post("/api/v1/products", headers=staff_headers,
+                       json={"sku": "STAFF-NO", "name": "Forbidden", "selling_price": 10}).status_code == 403
