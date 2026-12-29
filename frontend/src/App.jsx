@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 
-const API = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/$/, '')
+const API = (import.meta.env.VITE_API_URL || (
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+    ? 'https://mahavir-cloth-api.onrender.com/api/v1'
+    : '/api/v1'
+)).replace(/\/$/, '')
 
 async function api(path, options = {}) {
   const token = localStorage.getItem('cloth_token')
